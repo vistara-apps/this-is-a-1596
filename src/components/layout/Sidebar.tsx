@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { 
   Home, 
@@ -13,29 +14,39 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 
 interface SidebarProps {
-  activeTab: string;
-  onTabChange: (tab: string) => void;
-  onOpenAI: (variant: 'ideaGen' | 'validation') => void;
+  onOpenAI?: (variant: 'ideaGen' | 'validation') => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ 
-  activeTab, 
-  onTabChange, 
-  onOpenAI 
-}) => {
+export const Sidebar: React.FC<SidebarProps> = ({ onOpenAI }) => {
   const { user } = useAuth();
+  const location = useLocation();
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  
+  // Get the current active path
+  const currentPath = location.pathname.split('/')[1] || 'dashboard';
 
   const menuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: Home },
-    { id: 'discover', label: 'Discover', icon: Search },
-    { id: 'communities', label: 'My Communities', icon: Users },
-    { id: 'resources', label: 'Resources', icon: BookOpen },
+    { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/dashboard' },
+    { id: 'discover', label: 'Discover', icon: Search, path: '/discover' },
+    { id: 'communities', label: 'My Communities', icon: Users, path: '/communities' },
+    { id: 'resources', label: 'Resources', icon: BookOpen, path: '/resources' },
   ];
 
   const aiTools = [
     { id: 'idea-gen', label: 'Idea Generator', icon: Lightbulb, variant: 'ideaGen' as const },
     { id: 'validation', label: 'Idea Validator', icon: CheckCircle, variant: 'validation' as const },
   ];
+
+  const handleAIToolClick = (variant: 'ideaGen' | 'validation') => {
+    if (onOpenAI) {
+      onOpenAI(variant);
+    } else {
+      // If onOpenAI is not provided, we could implement a fallback
+      // For now, just log a message
+      console.log(`AI Tool clicked: ${variant}`);
+      setAiModalOpen(true);
+    }
+  };
 
   return (
     <div className="w-64 bg-surface h-full p-4 border-r border-bg">
@@ -64,19 +75,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Navigation */}
       <nav className="space-y-2 mb-6">
         {menuItems.map((item) => (
-          <button
+          <Link
             key={item.id}
-            onClick={() => onTabChange(item.id)}
+            to={item.path}
             className={clsx(
               'w-full flex items-center gap-3 px-3 py-2 rounded-md text-left transition-colors',
-              activeTab === item.id
+              currentPath === item.id
                 ? 'bg-primary text-white'
                 : 'text-textSecondary hover:text-textPrimary hover:bg-bg'
             )}
           >
             <item.icon className="w-5 h-5" />
             <span>{item.label}</span>
-          </button>
+          </Link>
         ))}
       </nav>
 
@@ -87,7 +98,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {aiTools.map((tool) => (
             <button
               key={tool.id}
-              onClick={() => onOpenAI(tool.variant)}
+              onClick={() => handleAIToolClick(tool.variant)}
               className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-left text-textSecondary hover:text-textPrimary hover:bg-bg transition-colors"
             >
               <tool.icon className="w-5 h-5" />
@@ -98,18 +109,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Settings */}
-      <button
-        onClick={() => onTabChange('settings')}
+      <Link
+        to="/settings"
         className={clsx(
           'w-full flex items-center gap-3 px-3 py-2 rounded-md text-left transition-colors',
-          activeTab === 'settings'
+          currentPath === 'settings'
             ? 'bg-primary text-white'
             : 'text-textSecondary hover:text-textPrimary hover:bg-bg'
         )}
       >
         <Settings className="w-5 h-5" />
         <span>Settings</span>
-      </button>
+      </Link>
     </div>
   );
 };
